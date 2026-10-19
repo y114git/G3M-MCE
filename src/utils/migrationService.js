@@ -2,9 +2,9 @@ import {
   ARCHIVE_EXTENSIONS,
   buildModConfigData,
   DOCUMENT_EXTENSIONS,
-  MOD_ALLOWED_TAGS,
   MOD_CONFIG_VERSION,
 } from '../data/modConfig';
+import { normalizeTags } from './tags';
 
 const chapterIds = {
   '-1': 'deltarune',
@@ -222,17 +222,7 @@ export function migrateModConfig(
   if (homepage) result.homepage = text(homepage, 200);
   if (meta.game_version) result.game_version = text(meta.game_version, 20);
   if (meta.tags) {
-    const tags = [
-      ...new Set(
-        (Array.isArray(meta.tags) ? meta.tags : [meta.tags])
-          .map((tag) =>
-            MOD_ALLOWED_TAGS.find(
-              (allowed) => allowed.toLowerCase() === String(tag).toLowerCase()
-            )
-          )
-          .filter(Boolean)
-      ),
-    ];
+    const tags = normalizeTags(meta.tags);
     if (tags.length) result.tags = tags;
   }
   const icon =

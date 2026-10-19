@@ -1,9 +1,6 @@
 import { parse as parseToml } from 'smol-toml';
-import {
-  DOCUMENT_EXTENSIONS,
-  MOD_ALLOWED_TAGS,
-  parseConfigJson,
-} from '../data/modConfig';
+import { DOCUMENT_EXTENSIONS, parseConfigJson } from '../data/modConfig';
+import { normalizeTags } from './tags';
 
 const gameMap = {
   'toby.deltarune': 'deltarune',
@@ -180,9 +177,7 @@ export async function convertDeltamodArchive(assets) {
   if (gameVersion && gameVersion !== 'demo')
     config.game_version = String(gameVersion).trim();
   if (Array.isArray(meta.tags)) {
-    const tags = [
-      ...new Set(meta.tags.filter((tag) => MOD_ALLOWED_TAGS.includes(tag))),
-    ];
+    const tags = normalizeTags(meta.tags);
     if (tags.length) config.tags = tags;
   }
   const converted = {

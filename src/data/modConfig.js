@@ -5,7 +5,12 @@ export const MOD_ALLOWED_TAGS = [
   'gameplay',
   'other',
   'CYOP/AFOM',
+  'FB-Addon',
 ];
+export const GAME_SPECIFIC_TAGS = {
+  'CYOP/AFOM': 'pizzatower',
+  'FB-Addon': 'frickbears3',
+};
 export const OPERATION_TYPES = [
   'info',
   'patch',

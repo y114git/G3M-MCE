@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate, useNavigationGuard } from '../../navigation';
 import {
   createEmptyModConfig,
+  GAME_SPECIFIC_TAGS,
   MOD_ALLOWED_TAGS,
   OPERATION_TYPES,
   RELATION_MODES,
@@ -1148,10 +1149,9 @@ export default function ModEditor({
                         setConfig((previous) => ({
                           ...previous,
                           game,
-                          tags:
-                            game === 'pizzatower'
-                              ? previous.tags
-                              : (previous.tags || []).filter((tag) => tag !== 'CYOP/AFOM'),
+                          tags: (previous.tags || []).filter(
+                            (tag) => !GAME_SPECIFIC_TAGS[tag] || GAME_SPECIFIC_TAGS[tag] === game
+                          ),
                         }));
                         changed();
                       }}
@@ -1262,7 +1262,7 @@ export default function ModEditor({
                     className="tags"
                   >
                     <legend>{t('ui.mod_tags_label')}</legend>
-                    {MOD_ALLOWED_TAGS.filter((tag) => config.game === 'pizzatower' || tag !== 'CYOP/AFOM').map((tag) => (
+                    {MOD_ALLOWED_TAGS.filter((tag) => !GAME_SPECIFIC_TAGS[tag] || GAME_SPECIFIC_TAGS[tag] === config.game || config.tags?.includes(tag)).map((tag) => (
                       <label key={tag}>
                         <input
                           type="checkbox"
@@ -1276,7 +1276,7 @@ export default function ModEditor({
                             )
                           }
                         />
-                        {tag === 'CYOP/AFOM'
+                        {GAME_SPECIFIC_TAGS[tag]
                           ? tag
                           : t(`tags.${tag}_text`, { defaultValue: tag })}
                       </label>
