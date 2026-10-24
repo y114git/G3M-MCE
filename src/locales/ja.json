@@ -77,7 +77,7 @@
     "mod_editor_relation_order_after_step": "後のステップ",
     "mod_editor_relation_order_before_priority": "このステップで前",
     "mod_editor_relation_order_after_priority": "このステップで後",
-    "custom_game": "カスタムゲーム"
+    "custom_game": "カスタムゲームID"
   },
   "home": {
     "description": "ブラウザーでMODを作成・編集。G3MやDeltamodのアーカイブを開き、G3M 3.4用のZIPを保存できます。"

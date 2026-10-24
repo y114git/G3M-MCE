@@ -77,7 +77,7 @@
     "mod_editor_relation_order_after_step": "이후 단계",
     "mod_editor_relation_order_before_priority": "이 단계에서 앞",
     "mod_editor_relation_order_after_priority": "이 단계에서 뒤",
-    "custom_game": "사용자 지정 게임"
+    "custom_game": "사용자 지정 게임 ID"
   },
   "home": {
     "description": "브라우저에서 모드를 만들고 편집하세요. G3M이나 Deltamod 압축 파일을 열어 G3M 3.4용 ZIP으로 저장할 수 있습니다."

@@ -77,7 +77,7 @@
     "mod_editor_relation_order_after_step": "在較晚的步驟中",
     "mod_editor_relation_order_before_priority": "在此步驟中較前",
     "mod_editor_relation_order_after_priority": "在此步驟中較後",
-    "custom_game": "自訂遊戲"
+    "custom_game": "自訂遊戲 ID"
   },
   "home": {
     "description": "在瀏覽器中建立及編輯模組。開啟 G3M 或 Deltamod 壓縮檔，儲存為 G3M 3.4 使用的 ZIP。"

@@ -77,7 +77,7 @@
     "mod_editor_relation_order_after_step": "На более позднем шаге",
     "mod_editor_relation_order_before_priority": "Раньше в этом шаге",
     "mod_editor_relation_order_after_priority": "Позже в этом шаге",
-    "custom_game": "Своя игра"
+    "custom_game": "ID своей игры"
   },
   "home": {
     "description": "Создавайте и редактируйте моды в браузере. Открывайте архивы G3M и Deltamod и сохраняйте ZIP для G3M 3.4."

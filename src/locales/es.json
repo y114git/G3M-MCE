@@ -77,7 +77,7 @@
     "mod_editor_relation_order_after_step": "En un paso posterior",
     "mod_editor_relation_order_before_priority": "Antes en este paso",
     "mod_editor_relation_order_after_priority": "Después en este paso",
-    "custom_game": "Otro juego"
+    "custom_game": "ID de otro juego"
   },
   "home": {
     "description": "Crea y edita mods en tu navegador. Abre archivos de G3M o Deltamod y guarda un ZIP para G3M 3.4."

@@ -77,7 +77,7 @@
     "mod_editor_relation_order_after_step": "在更晚的步骤中",
     "mod_editor_relation_order_before_priority": "在此步骤中更靠前",
     "mod_editor_relation_order_after_priority": "在此步骤中更靠后",
-    "custom_game": "自定义游戏"
+    "custom_game": "自定义游戏 ID"
   },
   "home": {
     "description": "在浏览器中创建和编辑模组。打开 G3M 或 Deltamod 压缩包，保存为 G3M 3.4 使用的 ZIP。"
