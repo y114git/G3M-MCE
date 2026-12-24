@@ -10,6 +10,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useNavigationGuard } from '../../navigation';
 import {
+  cleanEditorConfig,
   createEmptyModConfig,
   GAME_SPECIFIC_TAGS,
   MOD_ALLOWED_TAGS,
@@ -19,6 +20,7 @@ import {
   validateModConfig,
   localRelativePath,
   normalizeRelation,
+  parseAuthors,
 } from '../../data/modConfig';
 import {
   groupPaths,
@@ -89,24 +91,13 @@ const games = [
   'sugaryspire',
   'frickbears3',
 ];
-const clean = (config) =>
-  Object.fromEntries(
-    Object.entries(config).filter(
-      ([key, value]) =>
-        [
-          'config_version',
-          'id',
-          'name',
-          'version',
-          'authors',
-          'game',
-          'files',
-        ].includes(key) ||
-        (value !== '' &&
-          value !== undefined &&
-          (!Array.isArray(value) || value.length))
-    )
-  );
+// Like G3M, a mod without an ID gets a generated one that the author can replace.
+const editableConfig = (initial) => {
+  const config = structuredClone(initial || createEmptyModConfig());
+  config.id ||= 'local_' + Array.from(crypto.getRandomValues(new Uint8Array(6)), (byte) =>
+    byte.toString(16).padStart(2, '0')).join('');
+  return config;
+};
 const FieldErrors = createContext({ errors: {}, onTouched: () => {} });
 const samePath = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -384,9 +375,7 @@ export default function ModEditor({
 }) {
   const { t } = useTranslation(),
     navigate = useNavigate();
-  const [config, setConfig] = useState(() =>
-    structuredClone(initialConfig || createEmptyModConfig())
-  );
+  const [config, setConfig] = useState(() => editableConfig(initialConfig));
   const [authorsText, setAuthorsText] = useState(() =>
     (initialConfig?.authors || []).join('\n')
   );
@@ -470,15 +459,20 @@ export default function ModEditor({
     if (panel.current)
       panel.current.scrollTop = scrollPositions.current[tab] || 0;
   }, [tab]);
+  const trimmedAliases = useMemo(
+    () =>
+      aliases.map(({ name, path }) => ({ name: name.trim(), path: path.trim() })),
+    [aliases]
+  );
   const canonical = useMemo(() => {
-    const result = clean(config);
+    const result = cleanEditorConfig(config);
     delete result.placeholders;
-    if (aliases.length)
+    if (trimmedAliases.length)
       result.placeholders = Object.fromEntries(
-        aliases.map(({ name, path }) => [name, path])
+        trimmedAliases.map(({ name, path }) => [name, path])
       );
     return result;
-  }, [config, aliases]);
+  }, [config, trimmedAliases]);
   const entry = selected ? operationAt(config.files, selected) : null;
   const group = entry && !('type' in entry) && !('source' in entry);
   const allGroups = useMemo(() => groupPaths(config.files), [config.files]);
@@ -498,7 +492,7 @@ export default function ModEditor({
     return () => window.removeEventListener('beforeunload', beforeUnload);
   }, [dirty]);
   useEffect(() => {
-    const relative = localRelativePath(config.icon, canonical.placeholders),
+    const relative = localRelativePath(canonical.icon, canonical.placeholders),
       file = relative && assets.files[relative];
     let url = '';
     if (file)
@@ -506,12 +500,12 @@ export default function ModEditor({
         type: /\.svg$/i.test(relative) ? 'image/svg+xml' : '',
       }));
     setPreview(
-      url || (/^https?:\/\//.test(config.icon || '') ? config.icon : '')
+      url || (/^https?:\/\//i.test(canonical.icon || '') ? canonical.icon : '')
     );
     return () => {
       if (url) URL.revokeObjectURL(url);
     };
-  }, [config.icon, canonical.placeholders, assets.files]);
+  }, [canonical.icon, canonical.placeholders, assets.files]);
   useEffect(() => {
     if (handoff) dialog.current?.showModal();
   }, [handoff]);
@@ -543,13 +537,16 @@ export default function ModEditor({
       ...(previous[key + '_hash'] !== undefined ? { [key + '_hash']: '' } : {}),
     }));
   const renameGroup = () => {
-    if (['source', 'type'].includes(groupName)) {
-      setGroupName(Object.keys(entry)[0]);
+    const oldName = Object.keys(entry)[0],
+      name = groupName.trim() || oldName;
+    if (['source', 'type'].includes(name)) {
+      setGroupName(oldName);
       setStatus({ key: 'mce.reservedGroup' });
       return;
     }
-    if (groupName !== Object.keys(entry)[0])
-      editEntry((previous) => ({ [groupName]: Object.values(previous)[0] }));
+    setGroupName(name);
+    if (name !== oldName)
+      editEntry((previous) => ({ [name]: Object.values(previous)[0] }));
   };
   const move = (source, destination, index) => {
     try {
@@ -788,7 +785,7 @@ export default function ModEditor({
     const errors = validateModConfig(canonical).filter(
       (issue) => !issue.path.startsWith('placeholders.')
     );
-    aliases.forEach((row, index) => {
+    trimmedAliases.forEach((row, index) => {
       const aliasErrors = validateModConfig({
         ...canonical,
         files: [],
@@ -796,7 +793,7 @@ export default function ModEditor({
       }).filter((issue) => issue.path.startsWith('placeholders.'));
       errors.push(...aliasErrors.map((issue) => ({ ...issue, index })));
       if (
-        aliases.some(
+        trimmedAliases.some(
           (other, position) =>
             position < index &&
             other.name.toLowerCase() === row.name.toLowerCase()
@@ -810,7 +807,7 @@ export default function ModEditor({
         });
     });
     return errors;
-  }, [canonical, aliases, t]);
+  }, [canonical, trimmedAliases, t]);
   const locateIssue = (issue) => {
     if (issue.path.startsWith('files')) {
       let match = { tab: 'files', id: 'package-files' };
@@ -954,7 +951,7 @@ export default function ModEditor({
     setStatus('');
     try {
       const blob = await exportModArchive({ config: canonical, assets });
-      const filename = archiveFilename(config.name, config.version);
+      const filename = archiveFilename(canonical.name, canonical.version);
       setPackageIssues([]);
       setSubmitted(false);
       downloadZip(blob, filename);
@@ -998,7 +995,7 @@ export default function ModEditor({
         delete next.target_hash;
       } else {
         next.target ||= '${game_path}/data.win';
-        if (value.endsWith('extract') && !next.target.endsWith('/'))
+        if (value.endsWith('extract') && !next.target.trim().endsWith('/'))
           next.target = '${game_path}/';
         if (next.target !== previous.target && next.target_hash !== undefined)
           next.target_hash = '';
@@ -1010,7 +1007,7 @@ export default function ModEditor({
     try {
       updateEntry(
         'source_hash',
-        await hashPackagePath(entry.source, assets, canonical.placeholders)
+        await hashPackagePath(entry.source.trim(), assets, canonical.placeholders)
       );
     } catch (error) {
       setStatus(error.message);
@@ -1132,7 +1129,7 @@ export default function ModEditor({
                   </button>
                 </div>
                 <PackageTree assets={assets} onChoose={choosePackagePath} onRemove={removeFile} disabled={busy}
-                  selectedPath={localRelativePath(entry?.source, canonical.placeholders) + (entry?.source?.endsWith('/') ? '/' : '')} />
+                  selectedPath={localRelativePath(entry?.source?.trim(), canonical.placeholders) + (entry?.source?.trim().endsWith('/') ? '/' : '')} />
               </section>
               {tab === 'metadata' && (
                 <div className="metadata-grid">
@@ -1192,7 +1189,7 @@ export default function ModEditor({
                     value={authorsText}
                     onChange={(value) => {
                       setAuthorsText(value);
-                      update('authors', value.split('\n').filter(Boolean));
+                      update('authors', parseAuthors(value, initialConfig?.authors));
                     }}
                     multiline
                     hint={t('mce.onePerLine')}
@@ -1594,9 +1591,13 @@ export default function ModEditor({
                     ]}
                     rows={aliases.map(({ name, path }) => [name, path])}
                     onAdd={() => {
+                      const names = aliases.map(({ name }) => name.trim().toLowerCase());
+                      let name = 'placeholder';
+                      for (let index = 2; names.includes(name); index++)
+                        name = `placeholder_${index}`;
                       setAliases((previous) => [
                         ...previous,
-                        { name: '', path: '${mod_path}/assets' },
+                        { name, path: '${mod_path}/assets' },
                       ]);
                       changed();
                     }}

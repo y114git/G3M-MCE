@@ -235,6 +235,10 @@ describe('G3M ZIP import and export', () => {
   ])('rejects unsafe package name %s', (path) =>
     expect(() => safePackagePath(path)).toThrow()
   );
+  it.each(['e\u0301.txt', '👨\u200d👩.png'])(
+    'keeps the file name %s that G3M accepts',
+    (path) => expect(safePackagePath(path)).toBe(path)
+  );
   it('rejects traversal before JSZip sanitizes it', async () => {
     const input = await archive(config(), { '../outside.txt': 'unsafe' });
     await expect(importZipArchive(input)).rejects.toThrow();
@@ -249,6 +253,17 @@ describe('G3M ZIP import and export', () => {
     await expect(
       importZipArchive(await archive(config(), { 'A.txt': 'a', 'a.txt': 'b' }))
     ).rejects.toThrow(/Duplicate/);
+    await expect(
+      importZipArchive(
+        await archive(config(), { '\u00e9.txt': 'a', 'e\u0301.txt': 'b' })
+      )
+    ).rejects.toThrow(/Duplicate/);
+  });
+  it('leaves the ID empty for an old mod that has none', async () => {
+    const id = async (manifest) =>
+      (await importZipArchive(await archive(manifest))).config.id;
+    expect(await id({ name: 'Old' })).toBe('');
+    expect(await id({ metadata: { key: 'old_mod' } })).toBe('old_mod');
   });
   it('rejects symlinks', async () => {
     const zip = new JSZip();

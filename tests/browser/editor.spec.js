@@ -295,11 +295,11 @@ test('creates a mod, edits ordered operations and exports the actual files', asy
   page.on('pageerror', (error) => errors.push(error.message));
   await openEditor(page);
   await page.getByLabel('Mod ID', { exact: true }).fill('browser_mod');
-  await page.getByLabel('Mod name:', { exact: true }).fill('Invalid:mod');
+  await page.getByLabel('Mod name:', { exact: true }).fill(' ');
   await expect(page.getByLabel('Mod name:', { exact: true })).toHaveAttribute('aria-invalid', 'true');
-  await page.getByLabel('Mod name:', { exact: true }).fill('Browser Mod');
+  await page.getByLabel('Mod name:', { exact: true }).fill('Browser: Mod ');
   await expect(page.getByLabel('Mod name:', { exact: true })).not.toHaveAttribute('aria-invalid', 'true');
-  await page.getByLabel('Mod authors:').fill('One\nTwo');
+  await page.getByLabel('Mod authors:').fill('One, Two');
   await page.getByRole('tab', { name: 'Files', exact: true }).click();
   await page
     .locator('input[type=file][multiple]:not([webkitdirectory])')
@@ -327,12 +327,13 @@ test('creates a mod, edits ordered operations and exports the actual files', asy
   const downloadEvent = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Save ZIP', exact: true }).click();
   const download = await downloadEvent;
-  expect(download.suggestedFilename()).toBe('Browser_Mod-1.0.0.zip');
+  expect(download.suggestedFilename()).toBe('Browser__Mod-1.0.0.zip');
   const output = testInfo.outputPath(download.suggestedFilename());
   await download.saveAs(output);
   const zip = await JSZip.loadAsync(await readFile(output));
   const saved = JSON.parse(await zip.file('mod_config.json').async('string'));
   expect(saved.config_version).toBe('2.0.0');
+  expect(saved.name).toBe('Browser: Mod');
   expect(saved.authors).toEqual(['One', 'Two']);
   expect(await zip.file('patch.csx').async('string')).toBe('script');
   expect(saved.files[0].target).toBe('${game_path}/chapter5_windows/data.win');
@@ -411,8 +412,9 @@ test('shows validation errors and allows keyboard tabs on mobile without overflo
 }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openEditor(page);
+  await expect(page.locator('#id')).toHaveValue(/^local_[0-9a-f]{12}$/);
   await page.getByRole('button', { name: 'Save ZIP', exact: true }).click();
-  await expect(page.getByRole('alert')).toContainText('id');
+  await expect(page.getByRole('alert')).toContainText('name');
   const metadata = page.getByRole('tab', { name: 'Metadata', exact: true });
   await metadata.focus();
   await page.keyboard.press('ArrowRight');
@@ -625,6 +627,9 @@ test('keeps groups intact when a reserved name is entered and accepts names with
     await expect(input).toHaveValue('Group 1');
     await expect(page.getByRole('status')).toContainText('source');
   }
+  await input.fill(' ');
+  await input.press('Tab');
+  await expect(input).toHaveValue('Group 1');
   await input.fill('');
   await input.pressSequentially('source_assets');
   await input.press('Tab');
@@ -735,10 +740,14 @@ test('keeps native tabs, icons and 2px outlines across languages and viewport si
     '${game_path}/'
   );
   await expect(page.getByLabel('Target hash', { exact: true })).toHaveValue('');
+  await page.getByLabel('Target', { exact: true }).fill('${game_path}/mods/ ');
   await page
     .getByLabel('Target hash', { exact: true })
     .fill('sha256:' + 'b'.repeat(64));
   await page.getByLabel('Type', { exact: true }).selectOption('soft-extract');
+  await expect(page.getByLabel('Target', { exact: true })).toHaveValue(
+    '${game_path}/mods/ '
+  );
   await expect(page.getByLabel('Target hash', { exact: true })).toHaveValue(
     'sha256:' + 'b'.repeat(64)
   );

@@ -126,7 +126,7 @@
     "modId": "ID del mod",
     "idHint": "Letras minúsculas, dígitos, guiones bajos y guiones; empieza con una letra.",
     "gameHint": "Elige un juego o escribe el ID de un juego personalizado.",
-    "onePerLine": "Un autor por línea.",
+    "onePerLine": "Un autor por línea o separados por comas.",
     "addOperation": "Añadir operación",
     "noOperations": "Añade una operación o un grupo.",
     "selectOperation": "Selecciona una operación o un grupo.",

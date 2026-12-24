@@ -33,7 +33,7 @@ def set_up_game(game_id):
     game_modes.replace_game_entries(entries)
 
 
-request = json.load(sys.stdin)
+request = json.load(sys.stdin.buffer)
 disagreements = []
 for item in request.get("configs", []):
     issues = validate_mod_config(item["config"])

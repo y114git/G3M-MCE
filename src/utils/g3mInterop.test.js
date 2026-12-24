@@ -87,7 +87,7 @@ describe.skipIf(!enabled)(
       }
       for (const [key, values] of Object.entries({
         id: ['self', '1bad', 'valid_id', 'valid_id\n', null],
-        name: ['', 'a'.repeat(128), 'a'.repeat(129), 'e\u0301', 'é', '🎮'],
+        name: ['', 'a'.repeat(128), 'a'.repeat(129), 'e\u0301', 'é', '🎮', 'Chapter 5: Remix', 'a/b\\c?*<>|"', 'CON', 'name.', 'name '],
         authors: [[], ['a'], [''], null],
         homepage: [
           'https://example.org',
@@ -161,6 +161,9 @@ describe.skipIf(!enabled)(
         '${mod_path}/a.lzma/b',
         '${mod_path}/a.rar/b',
         '${mod_path}/a.7z/b',
+        '${mod_path}/a.zip/b.lzma/c',
+        '${mod_path}/a.lzma/b.zip/c',
+        '${mod_path}/a${1}b',
       ])
         candidate(source, {
           ...base(),
@@ -224,6 +227,14 @@ describe.skipIf(!enabled)(
         });
       };
       await addArchive('current grouped config', current, assets);
+      await addArchive(
+        'mod name and file names with special characters',
+        { ...base(), name: 'Chapter 5: "Remix"?' },
+        {
+          files: { ...assets.files, 'e\u0301.txt': bytes('decomposed') },
+          directories: assets.directories,
+        }
+      );
       await addArchive(
         'empty folder operation',
         {
@@ -426,8 +437,8 @@ describe.skipIf(!enabled)(
       expect(result.status, result.stdout + '\n' + result.stderr).toBe(0);
       expect(JSON.parse(result.stdout.trim())).toMatchObject({
         status: 'passed',
-        configs: 67,
-        archives: 17,
+        configs: 75,
+        archives: 18,
         legacy: 10,
         hashes: 1,
       });

@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildModConfigData,
+  cleanEditorConfig,
   createEmptyModConfig,
   localRelativePath,
   normalizeRelation,
+  parseAuthors,
   parseConfigJson,
   validateModConfig,
 } from './modConfig';
@@ -20,8 +22,46 @@ const valid = () => ({
   ],
 });
 describe('G3M 2.0.0 contract', () => {
-  it.each(['bad/name', 'bad\\name', 'bad:name', 'bad?name', 'bad*name', 'bad"name', 'bad<name', 'bad>name', 'bad|name', 'CON', 'LPT1.txt', 'name.', 'name '])('rejects nonportable mod name %s', (name) => {
-    expect(validateModConfig({ ...valid(), name }).some((issue) => issue.path === 'name')).toBe(true);
+  it.each(['bad/name', 'bad\\name', 'bad:name', 'bad?name', 'bad*name', 'bad"name', 'bad<name', 'bad>name', 'bad|name', 'CON', 'LPT1.txt', 'name.'])('accepts mod name %s like G3M', (name) => {
+    expect(validateModConfig({ ...valid(), name })).toEqual([]);
+  });
+  it('trims editor fields and drops empty ones like the G3M editor', () => {
+    const cleaned = cleanEditorConfig({
+      ...valid(),
+      id: ' test_mod ',
+      name: ' Chapter 5: Remix ',
+      version: '1.0 ',
+      description: '  ',
+      homepage: ' https://example.org ',
+      icon: ' icon.png ',
+      tags: [],
+      files: [
+        { Group: [{ ...valid().files[0], source: ' ${mod_path}/a.win ' }] },
+      ],
+    });
+    expect(cleaned).toEqual({
+      ...valid(),
+      name: 'Chapter 5: Remix',
+      version: '1.0',
+      homepage: 'https://example.org',
+      icon: '${mod_path}/icon.png',
+      files: [{ Group: valid().files }],
+    });
+    expect(validateModConfig(cleaned)).toEqual([]);
+    for (const icon of ['${assets}/icon.png', 'HTTPS://example.org/icon.png'])
+      expect(cleanEditorConfig({ ...valid(), icon }).icon).toBe(icon);
+  });
+  it('splits authors on commas and lines', () => {
+    expect(parseAuthors(' One, Two\nThree,\n , ')).toEqual(['One', 'Two', 'Three']);
+    expect(parseAuthors('Doe, Jane\nA, B', ['Doe, Jane'])).toEqual(['Doe, Jane', 'A', 'B']);
+  });
+  it('checks only the first archive in a path and ignores text that is not a placeholder', () => {
+    const issues = (source, target) =>
+      validateModConfig({ ...valid(), files: [{ source, target, type: 'overwrite' }] });
+    expect(issues('${mod_path}/a.zip/b.lzma/c', '${game_path}/a.zip/b.rar/c')).toEqual([]);
+    expect(issues('${mod_path}/cost ${1}.txt', '${game_path}/a')).toEqual([]);
+    expect(issues('${mod_path}/a.lzma/b', '${game_path}/a')).toHaveLength(1);
+    expect(issues('${mod_path}/a', '${game_path}/a.rar/b.zip/c')).toHaveLength(1);
   });
   it('resolves local and external paths with explicit null placeholders', () => {
     expect(localRelativePath('${mod_path}/readme.txt', null)).toBe(

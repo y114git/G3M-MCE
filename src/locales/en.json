@@ -126,7 +126,7 @@
     "modId": "Mod ID",
     "idHint": "Lowercase letters, digits, underscores and hyphens; start with a letter.",
     "gameHint": "Choose a supported game or enter a custom game ID.",
-    "onePerLine": "One author per line.",
+    "onePerLine": "One author per line, or separated by commas.",
     "addOperation": "Add operation",
     "noOperations": "Add a file operation or a group.",
     "selectOperation": "Select an operation or group to edit it.",

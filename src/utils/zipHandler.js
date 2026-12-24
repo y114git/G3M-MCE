@@ -33,8 +33,7 @@ export function safePackagePath(path, directory = false) {
     typeof path !== 'string' ||
     !path ||
     path.length > 1024 ||
-    path !== path.normalize('NFC') ||
-    /[\\:\p{Cc}\p{Cf}\p{Cs}]/u.test(path) ||
+    /[\\:\0-\x1f\p{Cs}]/u.test(path) ||
     path.startsWith('/')
   )
     throw new Error(`Unsafe archive path: ${path}`);
@@ -58,6 +57,9 @@ export function safePackagePath(path, directory = false) {
   return normalized + (directory ? '/' : '');
 }
 
+// macOS treats composed and decomposed spellings as one name.
+const foldPath = (path) => path.normalize('NFC').toLowerCase();
+
 function checkPaths(paths) {
   if (paths.length > MAX_PACKAGE_ENTRIES)
     throw new Error('Package has more than 10000 files or folders.');
@@ -66,21 +68,21 @@ function checkPaths(paths) {
     spellings = new Map();
   for (const path of paths) {
     safePackagePath(path, path.endsWith('/'));
-    const key = path.replace(/\/$/, '').toLowerCase();
+    const key = foldPath(path.replace(/\/$/, ''));
     if (seen.has(key)) throw new Error(`Duplicate archive path: ${path}`);
     seen.add(key);
     if (!path.endsWith('/')) files.add(key);
     const parts = path.replace(/\/$/, '').split('/');
     for (let end = 1; end <= parts.length; end++) {
       const prefix = parts.slice(0, end).join('/'),
-        folded = prefix.toLowerCase();
+        folded = foldPath(prefix);
       if (spellings.has(folded) && spellings.get(folded) !== prefix)
         throw new Error(`Conflicting archive path case: ${path}`);
       spellings.set(folded, prefix);
     }
   }
   for (const path of paths) {
-    const parts = path.replace(/\/$/, '').toLowerCase().split('/');
+    const parts = foldPath(path.replace(/\/$/, '')).split('/');
     for (let end = 1; end < parts.length; end++)
       if (files.has(parts.slice(0, end).join('/')))
         throw new Error(`A file is also used as a folder: ${path}`);
@@ -236,19 +238,25 @@ export async function importZipArchive(input) {
   }
   if (!manifest) return convertDeltamodArchive(assets);
   const raw = await manifest.async('uint8array');
-  const config = migrateModConfig(
-    parseConfigJson(new TextDecoder('utf-8', { fatal: true }).decode(raw)),
-    assets
+  return { config: readConfig(raw, assets), assets, format: 'g3m' };
+}
+
+// Like G3M, an old mod without an ID gets a new one instead of the shared migration ID.
+function readConfig(raw, assets) {
+  const data = parseConfigJson(
+    new TextDecoder('utf-8', { fatal: true }).decode(raw)
   );
-  return { config, assets, format: 'g3m' };
+  const config = migrateModConfig(data, assets);
+  const hasId = [data, data.metadata || {}].some(
+    (source) => source.id || source.key || source.mod_key
+  );
+  return hasId ? config : { ...config, id: '' };
 }
 
 export async function importConfigFile(file) {
   const raw = new Uint8Array(await file.arrayBuffer());
   return {
-    config: migrateModConfig(
-      parseConfigJson(new TextDecoder('utf-8', { fatal: true }).decode(raw))
-    ),
+    config: readConfig(raw),
     assets: emptyAssets(),
     format: 'g3m',
   };

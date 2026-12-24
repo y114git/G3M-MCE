@@ -126,7 +126,7 @@
     "modId": "模组 ID",
     "idHint": "使用小写英文字母、数字、下划线和连字符，以字母开头。",
     "gameHint": "选择支持的游戏或输入自定义游戏 ID。",
-    "onePerLine": "每行一位作者。",
+    "onePerLine": "每行一位作者，或用英文逗号分隔。",
     "addOperation": "添加操作",
     "noOperations": "请添加操作或分组。",
     "selectOperation": "选择要编辑的操作或分组。",

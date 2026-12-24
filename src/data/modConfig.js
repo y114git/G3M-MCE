@@ -59,7 +59,8 @@ const optional = [
 ];
 // Unlike $, this end assertion does not accept a final line break.
 const idPattern = /^[a-z][a-z0-9_-]{0,63}(?![\s\S])/;
-const rootPattern = /^\$\{([A-Za-z][A-Za-z0-9_]*)\}(.*)$/;
+const rootPattern = /^\$\{([A-Za-z][A-Za-z0-9_]*)\}(.*)$/s;
+const placeholderPattern = /\$\{[A-Za-z][A-Za-z0-9_]*\}/g;
 const forbidden = /[\p{Cc}\p{Cf}\p{Cs}]/u;
 const object = (value) =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -76,6 +77,43 @@ export function createEmptyModConfig() {
     files: [],
   };
 }
+
+// The G3M editor trims its fields and leaves out empty ones, so stray spaces are never an error.
+export function cleanEditorConfig(config) {
+  const trim = (value) => (typeof value === 'string' ? value.trim() : value);
+  const trimFiles = (files) =>
+    files.map((entry) =>
+      Object.fromEntries(
+        Object.entries(entry).map(([key, value]) => [
+          key,
+          Array.isArray(value) ? trimFiles(value) : trim(value),
+        ])
+      )
+    );
+  const result = Object.fromEntries(
+    Object.entries(config)
+      .map(([key, value]) => [key, trim(value)])
+      .filter(
+        ([key, value]) =>
+          required.includes(key) ||
+          (value !== '' &&
+            value !== undefined &&
+            (!Array.isArray(value) || value.length))
+      )
+  );
+  if (typeof result.icon === 'string' && !/^(?:\$\{[A-Za-z][A-Za-z0-9_]*\}|https?:\/\/)/i.test(result.icon))
+    result.icon = '${mod_path}/' + result.icon;
+  result.files = trimFiles(result.files);
+  return result;
+}
+
+// Imported names may contain a comma, so a line that still matches one stays whole.
+export const parseAuthors = (text, imported = []) =>
+  text
+    .split('\n')
+    .flatMap((line) => (imported.includes(line.trim()) ? line : line.split(',')))
+    .map((name) => name.trim())
+    .filter(Boolean);
 
 export function normalizeRelation(value) {
   const candidate = value.trim(),
@@ -257,10 +295,6 @@ export function validateModConfig(config) {
         'Use 1–64 lowercase letters, digits, underscores or hyphens, starting with a letter; self is reserved.'
       );
   for (const key of ['name', 'version']) display(config[key], key);
-  if (typeof config.name === 'string' && (
-    /[<>:"/\\|?*]/u.test(config.name) || /[ .]$/u.test(config.name) ||
-    /^(con|prn|aux|nul|conin\$|conout\$|com[1-9¹²³]|lpt[1-9¹²³])(?:\.|$)/i.test(config.name)
-  )) issue('name', 'Use a name valid on Windows, macOS and Linux: no reserved device names, < > : " / \\ | ? *, or trailing dots or spaces.');
   if (!Array.isArray(config.authors) || config.authors.length > 64)
     issue('authors', 'Use an array with at most 64 authors.');
   else
@@ -278,7 +312,7 @@ export function validateModConfig(config) {
         length(value) > 2048 ||
         /\s/u.test(value) ||
         forbidden.test(value) ||
-        !/^https?:\/\//i.test(value) ||
+        !/^https?:\/\/[^/?#]/i.test(value) ||
         /^https?:\/\/[^/?#]*@/i.test(value)
       )
         throw new Error();
@@ -343,7 +377,7 @@ export function validateModConfig(config) {
           !root ||
           !BUILTIN_PATHS.includes(root[1]) ||
           !root[2].startsWith('/') ||
-          (value.match(/\$\{[^}]*\}/g) || []).length !== 1
+          value.match(placeholderPattern).length !== 1
         )
           issue(
             `placeholders.${name}`,
@@ -363,7 +397,7 @@ export function validateModConfig(config) {
       return;
     }
     const match = rootPattern.exec(value),
-      count = (value.match(/\$\{[^}]*\}/g) || []).length;
+      count = (value.match(placeholderPattern) || []).length;
     if (
       match
         ? count !== 1 ||
@@ -381,18 +415,20 @@ export function validateModConfig(config) {
       (match[1] === 'mod_path' || aliases[match[1]]?.startsWith('${mod_path}/'))
     )
       issue(key, 'Cannot target the mod directory.');
-    if (target && /\.rar\//i.test(value))
-      issue(key, 'Targets inside RAR archives cannot be written.');
-    if (/\.lzma\//i.test(value.replace(/\.tar\.lzma\//gi, '.tar/')))
-      issue(key, 'LZMA streams do not have archive members.');
+    // Only the first archive in a path is opened, so only its format matters.
     const virtual =
-      /^.*?\.(?:tar\.lzma|tar\.gz|tar\.bz2|tar\.xz|tgz|tbz2|txz|zip|7z|rar|tar|lzma)\/(.*)$/i.exec(
+      /^.*?\.(tar\.lzma|tar\.gz|tar\.bz2|tar\.xz|tgz|tbz2|txz|zip|7z|rar|tar|lzma)\/(.*)$/is.exec(
         value
       );
+    const format = virtual?.[1].toLowerCase();
+    if (target && format === 'rar')
+      issue(key, 'Targets inside RAR archives cannot be written.');
+    if (format === 'lzma')
+      issue(key, 'LZMA streams do not have archive members.');
     if (
       virtual &&
-      (length(virtual[1]) > 1024 ||
-        virtual[1]
+      (length(virtual[2]) > 1024 ||
+        virtual[2]
           .split('/')
           .some(
             (part) =>
