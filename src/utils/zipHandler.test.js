@@ -361,6 +361,39 @@ describe('G3M ZIP import and export', () => {
       /Missing ZIP member/
     );
   });
+  it('keeps archive-like folder names when exporting a patch inside an archive', async () => {
+    const assets = emptyAssets();
+    const member = 'folder.zip/rozdział 1.xdelta';
+    const patch = bytes('patch');
+    const zip = new JSZip();
+    zip.file(member, patch);
+    assets.files['assets.zip'] = await zip.generateAsync({ type: 'uint8array' });
+    assets.files['assets.tar'] = bytes('archive');
+    const current = config();
+    current.files[0].source = '${mod_path}/assets.tar/' + member;
+    await expect(exportModArchive({ config: current, assets })).resolves.toBeInstanceOf(Blob);
+    current.files[0].source = '${mod_path}/assets.zip/' + member;
+    current.files[0].source_hash = await hashPackagePath(current.files[0].source, assets);
+    expect(current.files[0].source_hash).toBe(
+      await hashPackagePath('${mod_path}/patch.xdelta', {
+        files: { 'patch.xdelta': patch },
+        directories: [],
+      })
+    );
+    const imported = await importZipArchive(await exportModArchive({ config: current, assets }));
+    expect(imported.config.files).toEqual(current.files);
+  });
+  it('checks files under ordinary folders with archive extensions', async () => {
+    const current = config();
+    current.files[0].source = '${mod_path}/folder.tar/patch.csx';
+    const assets = {
+      files: { 'folder.tar/patch.csx': bytes('script') },
+      directories: [],
+    };
+    await expect(validatePackage(current, assets)).resolves.toBeUndefined();
+    current.files[0].source_hash = 'sha256:' + '0'.repeat(64);
+    await expect(validatePackage(current, assets)).rejects.toThrow(/does not match/);
+  });
   it('rejects folder case conflicts before creating an invalid export', async () => {
     const assets = {
       files: {

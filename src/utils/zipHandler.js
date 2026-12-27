@@ -1,5 +1,6 @@
 import JSZip from 'jszip';
 import {
+  ARCHIVE_EXTENSIONS,
   buildModConfigData,
   createEmptyModConfig,
   localRelativePath,
@@ -303,6 +304,15 @@ export async function fileBytes(file) {
       );
 }
 
+// G3M opens the first archive file. A folder can also have an archive extension.
+function bundledArchive(path, files) {
+  for (let i = path.indexOf('/'); i !== -1; i = path.indexOf('/', i + 1)) {
+    const prefix = path.slice(0, i);
+    if (ARCHIVE_EXTENSIONS.test(prefix) && Object.hasOwn(files, prefix))
+      return prefix;
+  }
+}
+
 export async function validatePackage(config, assets, thorough = true) {
   const paths = [
     ...Object.keys(assets.files || {}),
@@ -335,20 +345,17 @@ export async function validatePackage(config, assets, thorough = true) {
   const local = (value) => {
     const relative = localRelativePath(value, config.placeholders);
     if (relative === null) return;
-    if (relative === 'mod_config.json') return;
-    const virtual =
-      /^(.*?\.(?:tar\.lzma|tar\.gz|tar\.bz2|tar\.xz|zip|7z|rar|tar|tgz|tbz2|txz))\/(.*)$/i.exec(
-        relative + (value.endsWith('/') ? '/' : '')
-      );
-    const path = virtual ? virtual[1] : relative;
-    const directory = value.endsWith('/') && !virtual;
+    const directory = value.endsWith('/');
+    const path = relative + (directory ? '/' : '');
+    const archive = bundledArchive(path, assets.files);
+    if (archive || relative === 'mod_config.json') return { path, archive };
     if (
       directory
-        ? !(assets.directories || []).some((directory) => directory.startsWith(path + '/')) &&
-          !Object.keys(assets.files).some((key) => key.startsWith(path + '/'))
+        ? !paths.some((key) => key.startsWith(path))
         : !Object.hasOwn(assets.files, path)
     )
       throw new Error(`Missing bundled source: ${relative}`);
+    return { path, archive };
   };
   const issues = [];
   if (config.icon) {
@@ -362,43 +369,21 @@ export async function validatePackage(config, assets, thorough = true) {
   for (const { entry, path } of operationLeaves(config.files)) {
     let field = 'source';
     try {
-      local(entry.source);
-      const relative = localRelativePath(entry.source, config.placeholders);
-      const virtual =
-        relative !== null &&
-        /^(.*?\.zip)\/(.*)$/i.exec(
-          relative + (entry.source.endsWith('/') ? '/' : '')
-        );
-      if (thorough && virtual) {
-        if (!virtualZips.has(virtual[1]))
-          virtualZips.set(
-            virtual[1],
-            await listPackageZipMembers(virtual[1], assets)
-          );
-        const names = virtualZips.get(virtual[1]),
-          member = virtual[1] + '/' + virtual[2];
-        if (!names.includes(member))
-          throw new Error(`Missing ZIP member: ${member}`);
+      const source = local(entry.source);
+      if (!thorough || !source) continue;
+      const { archive } = source;
+      if (archive) {
+        if (!/\.zip$/i.test(archive)) continue;
+        if (!virtualZips.has(archive))
+          virtualZips.set(archive, await listPackageZipMembers(archive, assets));
+        if (!virtualZips.get(archive).includes(source.path))
+          throw new Error(`Missing ZIP member: ${source.path}`);
       }
-      if (
-        thorough &&
-        entry.source_hash &&
-        localRelativePath(entry.source, config.placeholders) !== null
-      ) {
-        if (
-          !/\.(?:7z|rar|tar|gz|bz2|xz|tgz|tbz2|txz|lzma)\//i.test(
-            relative + (entry.source.endsWith('/') ? '/' : '')
-          )
-        ) {
-          field = 'source_hash';
-          const actual = await hashPackagePath(
-            entry.source,
-            assets,
-            config.placeholders
-          );
-          if (actual !== entry.source_hash)
-            throw new Error(`Source hash does not match: ${entry.source}`);
-        }
+      if (entry.source_hash) {
+        field = 'source_hash';
+        const actual = await hashPackagePath(entry.source, assets, config.placeholders);
+        if (actual !== entry.source_hash)
+          throw new Error(`Source hash does not match: ${entry.source}`);
       }
     } catch (error) {
       issues.push({ path: `${path}.${field}`, message: error.message });
@@ -412,23 +397,20 @@ export async function validatePackage(config, assets, thorough = true) {
 }
 
 export async function hashPackagePath(value, assets, placeholders = {}) {
-  const relative = localRelativePath(value, placeholders);
+  let relative = localRelativePath(value, placeholders);
   if (relative === null)
     throw new Error('Select a bundled file or folder to calculate its hash.');
-  const virtual = /^(.*?\.zip)\/(.*)$/i.exec(
-    relative + (value.endsWith('/') ? '/' : '')
-  );
-  if (virtual) {
-    if (!Object.hasOwn(assets.files, virtual[1]))
-      throw new Error(`Missing bundled ZIP: ${virtual[1]}`);
-    const zip = await loadPayloadZip(assets.files[virtual[1]]);
+  const archive = bundledArchive(relative + (value.endsWith('/') ? '/' : ''), assets.files);
+  if (archive && /\.zip$/i.test(archive)) {
+    const zip = await loadPayloadZip(assets.files[archive]);
     const nested = emptyAssets();
     for (const entry of Object.values(zip.files)) {
       safePackagePath(entry.name, entry.dir);
       if (entry.dir) nested.directories.push(entry.name);
       else nested.files[entry.name] = await entry.async('uint8array');
     }
-    return hashPackagePath('${mod_path}/' + virtual[2], nested);
+    relative = relative.slice(archive.length + 1);
+    assets = nested;
   }
   let content;
   if (!value.endsWith('/')) {
