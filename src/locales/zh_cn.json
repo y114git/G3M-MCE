@@ -75,8 +75,8 @@
     "mod_editor_relation_order_after": "在此模组之后",
     "mod_editor_relation_order_before_step": "在更早的步骤中",
     "mod_editor_relation_order_after_step": "在更晚的步骤中",
-    "mod_editor_relation_order_before_priority": "在此步骤中更靠前",
-    "mod_editor_relation_order_after_priority": "在此步骤中更靠后",
+    "mod_editor_relation_order_before_priority": "在此步骤中优先级较低",
+    "mod_editor_relation_order_after_priority": "在此步骤中优先级较高",
     "custom_game": "自定义游戏 ID"
   },
   "home": {

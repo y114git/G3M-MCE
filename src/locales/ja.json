@@ -75,8 +75,8 @@
     "mod_editor_relation_order_after": "この MOD より後",
     "mod_editor_relation_order_before_step": "前のステップ",
     "mod_editor_relation_order_after_step": "後のステップ",
-    "mod_editor_relation_order_before_priority": "このステップで前",
-    "mod_editor_relation_order_after_priority": "このステップで後",
+    "mod_editor_relation_order_before_priority": "このステップで優先度が低い",
+    "mod_editor_relation_order_after_priority": "このステップで優先度が高い",
     "custom_game": "カスタムゲームID"
   },
   "home": {

@@ -75,8 +75,8 @@
     "mod_editor_relation_order_after": "Después de este mod",
     "mod_editor_relation_order_before_step": "En un paso anterior",
     "mod_editor_relation_order_after_step": "En un paso posterior",
-    "mod_editor_relation_order_before_priority": "Antes en este paso",
-    "mod_editor_relation_order_after_priority": "Después en este paso",
+    "mod_editor_relation_order_before_priority": "Menor prioridad en este paso",
+    "mod_editor_relation_order_after_priority": "Mayor prioridad en este paso",
     "custom_game": "ID de otro juego"
   },
   "home": {

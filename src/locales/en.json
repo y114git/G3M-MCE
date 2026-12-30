@@ -75,8 +75,8 @@
     "mod_editor_relation_order_after": "After this mod",
     "mod_editor_relation_order_before_step": "In an earlier step",
     "mod_editor_relation_order_after_step": "In a later step",
-    "mod_editor_relation_order_before_priority": "Earlier in this step",
-    "mod_editor_relation_order_after_priority": "Later in this step",
+    "mod_editor_relation_order_before_priority": "Lower priority in this step",
+    "mod_editor_relation_order_after_priority": "Higher priority in this step",
     "custom_game": "Custom game ID"
   },
   "home": {

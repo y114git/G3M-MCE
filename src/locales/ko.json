@@ -75,8 +75,8 @@
     "mod_editor_relation_order_after": "이 모드 이후",
     "mod_editor_relation_order_before_step": "이전 단계",
     "mod_editor_relation_order_after_step": "이후 단계",
-    "mod_editor_relation_order_before_priority": "이 단계에서 앞",
-    "mod_editor_relation_order_after_priority": "이 단계에서 뒤",
+    "mod_editor_relation_order_before_priority": "이 단계에서 우선순위가 더 낮음",
+    "mod_editor_relation_order_after_priority": "이 단계에서 우선순위가 더 높음",
     "custom_game": "사용자 지정 게임 ID"
   },
   "home": {

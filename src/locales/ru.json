@@ -75,8 +75,8 @@
     "mod_editor_relation_order_after": "После этого мода",
     "mod_editor_relation_order_before_step": "На более раннем шаге",
     "mod_editor_relation_order_after_step": "На более позднем шаге",
-    "mod_editor_relation_order_before_priority": "Раньше в этом шаге",
-    "mod_editor_relation_order_after_priority": "Позже в этом шаге",
+    "mod_editor_relation_order_before_priority": "Ниже по приоритету в этом шаге",
+    "mod_editor_relation_order_after_priority": "Выше по приоритету в этом шаге",
     "custom_game": "ID своей игры"
   },
   "home": {
