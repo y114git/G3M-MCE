@@ -1,6 +1,6 @@
 # G3M Mod Creator/Editor
 
-Create, edit and package G3M mods in your browser. Use the exported ZIP with G3M 3.4 or newer.
+Create, edit and package G3M mods in your browser. Use the exported ZIP with G3M 3.4 or newer. See the [web editor guide](https://g3m.gitbook.io/g3mwiki/mod-packages/web-editor).
 
 - Edit mod details, authors, icons and tags, including mods for custom games.
 - Add patches, copy files, unpack archives and include documentation. Choose whether to replace existing files, keep them, or clear a destination first.
@@ -20,7 +20,7 @@ To export to G3M, save the ZIP, then enter its full local path. G3M must be inst
 
 ZIP filenames use the mod name and version, with spaces replaced by underscores. Mod names can contain any visible characters; exported filenames are sanitized and shortened when needed. Reorder operations by dragging: drop between rows to change their order, onto the middle of a group to move inside it, or onto empty space in Processing order to move to the top level.
 
-The web editor creates `mod_config.json 2.0.0` archives. It packages patches and scripts; G3M applies them. Test the mod in G3M before sharing it. Archives are limited to 1 GiB unpacked in total and 512 MiB per file. Hashes for files inside archives other than ZIP are checked by G3M.
+The web editor creates ZIP archives with a `mod_config.json` file whose `config_version` is `2.0.0`. It packages patches and scripts for G3M to apply. Test the mod in G3M before sharing it. The editor accepts up to 10,000 entries per ZIP, 1 GiB unpacked in total, and 512 MiB per file. Hashes for files inside other archive formats are checked by G3M.
 
 ## Development
 
@@ -34,7 +34,7 @@ npm run build
 
 Browser tests use installed Edge on Windows. On other systems, install Chromium with `npx playwright install chromium` first. Browser tests also import the downloaded ZIP into G3M when a source checkout and its Python environment are available.
 
-The G3M compatibility test runs automatically when `../G3M/.venv` exists. To use another checkout, set `G3M_ROOT` and `G3M_PYTHON`. It checks the desktop validator, old-config conversion, folder hashes, and imports exported archives into temporary libraries without touching installed mods.
+The G3M compatibility test runs automatically when `../G3M/.venv` exists. To use another checkout, set `G3M_ROOT` and `G3M_PYTHON`. It checks the desktop validator, conversion of older configs, folder hashes, and imports exported archives into temporary libraries.
 
-
+The bundled Noto Sans Bold font is distributed under the [SIL Open Font License](public/fonts/OFL.txt).
 
