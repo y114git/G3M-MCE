@@ -10,8 +10,8 @@ from types import SimpleNamespace
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 sys.path.insert(0, str(Path(sys.argv[1]).resolve() / "src"))
-import models.game_modes as game_modes
 from controllers.mod.import_export_controller import ModImportExportController
+from models import game_modes
 from models.game_modes import CustomGameRecord, CustomSingleTabGame, GameEntry
 from utils.mod.config import parse_mod_config, validate_mod_config
 from utils.mod.hashing import sha256_path
@@ -29,7 +29,9 @@ def set_up_game(game_id):
         return
     record = CustomGameRecord(game_id, game_id, "game.exe", "data.win")
     entries = list(game_modes.GAME_ENTRIES.values())
-    entries.append(GameEntry(game_id, False, True, len(entries), CustomSingleTabGame(record)))
+    entries.append(
+        GameEntry(game_id, False, True, len(entries), CustomSingleTabGame(record))
+    )
     game_modes.replace_game_entries(entries)
 
 
@@ -90,12 +92,14 @@ for item in request.get("archives", []):
         controller = ModImportExportController(
             SimpleNamespace(mods_dir=str(mods)), service, SimpleNamespace()
         )
-        setattr(controller, "_safe_show_information", lambda *args, events=events: events.append("success"))
-        setattr(controller, "_safe_show_critical", lambda *args, errors=errors: errors.append(args))
-        setattr(
-            controller,
-            "_show_import_error_with_manual_install",
-            lambda *args, errors=errors: errors.append(args),
+        controller._safe_show_information = lambda *args, events=events: events.append(
+            "success"
+        )
+        controller._safe_show_critical = lambda *args, errors=errors: errors.append(
+            args
+        )
+        controller._show_import_error_with_manual_install = (
+            lambda *args, errors=errors: errors.append(args)
         )
         controller._install_mod_from_file(str(archive))
         require(not errors, f"G3M import failed for {item['label']}: {errors}")
