@@ -7,7 +7,13 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     assetsDir: 'assets',
-    rolldownOptions: { output: { codeSplitting: false } },
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [{ name: 'jszip', test: /[\\/]node_modules[\\/]jszip[\\/]/ }],
+        },
+      },
+    },
   },
   test: { include: ['src/**/*.test.js'] },
 });
